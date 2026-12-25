@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G2 | GenieSim 双臂操作台 · 场景控制</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101822;color:#f2f7fc;font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1520px;margin:auto;padding:12px 18px}header,.top,.row,.actions,form,.fields{display:flex;align-items:center;gap:12px}header{justify-content:space-between;margin-bottom:12px}b{font-weight:650}h1{font-size:20px;letter-spacing:.02em;margin:0}small,.muted{color:#aabccc;font-size:13px}.live{font-size:14px;font-weight:650;color:#132331;background:#f8be70;border-radius:5px;padding:5px 12px}.live[data-ready=true]{background:#53dfbf}.row,.actions{flex-wrap:wrap}.task{border-top:1px solid #304151;display:flex;justify-content:space-between;gap:16px;align-items:center;padding:10px 0 12px}.task b{font-size:19px;color:#fff}.task #arm{font-size:19px;color:#7be7cf}#note,#response{color:#f3c283}#response{font-size:15px;min-height:23px;white-space:pre-wrap}figure{margin:0;min-width:0;background:#0b1219;border:1px solid #304457;border-radius:9px;overflow:hidden}figcaption{display:flex;justify-content:space-between;padding:6px 12px;background:#1a2939;font-size:14px}#views{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:10px}#views figure.active{border-color:#5ad5bf}#views img{display:block;width:100%;height:clamp(190px,35vh,450px);object-fit:contain}#head{cursor:crosshair}section{background:#182534;border-radius:9px;padding:11px 15px;margin-top:10px}.fields{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:15px}.fields b{font:600 18px/1.5 Consolas,monospace;display:block}.fields small{display:block}.blue{color:#79dbff}.green{color:#73e7c8}input,button{border-radius:6px;color:inherit;outline:none;font:inherit;padding:7px 11px;background:#26394b;border:1px solid #405367}button{cursor:pointer;font-weight:600;white-space:nowrap}button:hover,button:focus,input:focus{border-color:#8be8d7}button:disabled{opacity:.4;cursor:default}input{min-width:0;background:#0c1621;font-family:Consolas,monospace}form{margin:7px 0}.go{background:#64ddc2;color:#10282c;border:1px solid #64ddc2}#cmd{flex:1;font-size:18px}#events{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:8px}code{color:#8ad9ff;font-family:Consolas,monospace;font-size:15px}#help{display:grid;grid-template-columns:repeat(3,1fr);gap:5px 16px;color:#b4c7d7}#help>div{white-space:normal}#help code{margin-right:6px;font-weight:bold}.actions{gap:7px}#log{margin-left:auto;color:#b1c5d6}.bottom{display:flex;gap:15px;justify-content:space-between;align-items:center;margin:10px 0;flex-wrap:wrap}#result{white-space:pre-wrap;color:#91f5cf;font-size:17px}#z{width:100px}.bad{color:#ff9a87!important}
+@media(max-height:800px){main{padding:8px 12px}#views img{height:30vh}section{margin-top:7px;padding:7px 12px}header{margin:2px 0}.task{padding:5px 0}#help{font-size:13px}#events{margin-top:4px}input,button{padding:5px 10px}}@media(max-width:880px){#views{grid-template-columns:1fr 1fr}#views figure:first-child{grid-column:1/3}.fields,#help{grid-template-columns:1fr 1fr}#views img{height:25vh}header,.task,form{flex-wrap:wrap}main{padding:9px}#cmd{min-width:200px}}
+#retry{border-color:#826349;color:#ffd8a0;background:#30281f}
+#waiting{font-variant-numeric:tabular-nums}
+#views[data-stale=true]{opacity:.28}
+header{flex-wrap:wrap}
+[hidden]{display:none!important}
+body.preview #views{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.preview #views img{aspect-ratio:8/5;height:auto;width:100%;cursor:default}
+body.preview #pixel{color:#77efd0;font-size:15px;font-weight:600}
+body.preview .bottom{align-items:center;flex-wrap:wrap;gap:8px}
+body.preview .task{flex-wrap:wrap}
+@media(max-width:880px){
+ body.preview #views{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.preview .row{flex-wrap:wrap}
+ body.preview #views figure:first-child{grid-column:1/3}
+ .actions,#events{flex-wrap:wrap}
+}
+@media(max-width:590px){
+ main{padding:10px}header,.row,.task,.bottom{flex-wrap:wrap;gap:6px}
+ h1{font-size:17px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .fields b{font-size:14px;overflow-wrap:anywhere}.fields>div{min-width:0}
+ header>.row{width:100%}#send{flex-wrap:wrap}#cmd{min-width:100px}
+ #send label{flex-basis:100%}#help{grid-template-columns:1fr}
+ #views figcaption{padding:4px 6px}#views small{font-size:10px}
+}
+</style></head>
+<body><main>
+<header><div class="row"><h1>G2 <span class="muted">/</span> GenieSim 双臂操作台</h1><span class="muted" id="mode">桌面控制 · 仅仿真</span><span class="live" id="phase">连接中</span></div>
+<div class="row"><span class="muted" id="counter"></span><button id="retry" disabled title="从当前场景首帧重新开始，保留上一轮记录">重置本场</button><button id="copy">复制 Skydive 任务</button></div></header>
+<div class="task"><div class="row"><b id="arm">等待场景</b><b>抓起黄色圆柱，放进积木盒圆孔</b></div><span id="note">正在连接 仿真主机</span></div>
+<div id="views">
+<figure><figcaption><b>头部 RGB</b><small id="headsize">点击读取像素</small></figcaption><img id="head" alt="等待头部相机"></figure>
+<figure id="left"><figcaption><b>左腕 RGB</b><small>LEFT</small></figcaption><img id="lh" alt="等待左腕相机"></figure>
+<figure id="right"><figcaption><b>右腕 RGB</b><small>RIGHT</small></figcaption><img id="rh" alt="等待右腕相机"></figure>
+</div>
+<section>
+<div class="fields">
+<div><small>夹取中心 X / Y / Z · mm</small><b id="xyz" class="green">—</b></div>
+<div><small>偏离竖直向下 · 度</small><b id="angle">—</b></div>
+<div><small>夹爪开度 · 0 合 / 0.785 开</small><b id="gap">—</b></div>
+<div><small>指令数 / 已下发动作步数</small><b id="steps">—</b></div></div>
+<div id="events"><span>+X 向前　+Y 向左　+Z 向上</span><span class="muted" id="axis">基座坐标系</span><span id="limits" class="blue" hidden></span><span id="log"></span></div>
+</section>
+<section>
+<form id="send"><label for="cmd"><b>动作指令</b></label><input id="cmd" spellcheck="false" autocomplete="off" aria-label="动作指令" placeholder="输入一条指令，回车执行" maxlength="120"><button type="submit" id="go" class="go" disabled>执行 ↵</button></form>
+<div class="actions"><button data-c="down">竖直朝下</button><button data-c="close">闭合</button><button data-c="open">张开</button><button data-c="wait 30">等待 30 步</button><button data-c="wait 60">等待 60 步</button><span id="response" aria-live="polite"></span></div>
+</section>
+<section id="help">
+<div><code>move dx dy dz</code>相对平移 ≤150 mm</div><div><code>goto x y z</code>绝对位置，单次 ≤150 mm</div><div><code>down [yaw]</code>垂直朝下，可指定开合轴角度</div>
+<div><code>turn rx ry rz</code>绕基座轴旋转 ≤30°</div><div><code>joint i deg</code>单关节 1–7，增量 ≤25°</div><div><code>close / open</code>保持夹紧或张开</div>
+<div><code>aim u v z</code>按指定平面估算坐标，不移动</div><div><code>wait n</code>原位推进 1–60 步</div><div><code>end</code>放弃本场，交给原生评分</div>
+</section>
+<div class="bottom"><span id="pixel" class="muted">点击头部画面可读取像素位置。</span><span class="muted" id="waiting">等待指令时暂停物理，动作完成后更新画面</span></div>
+<div id="result"></div>
+<details><summary class="muted">给 Skydive 的任务说明</summary><p id="instructions" style="white-space:pre-line">只操作当前 G2 仿真网页，按页面指定手臂完成当前和后续场景，把黄色圆柱放入积木盒圆孔。先辨认圆形顶面，别抓黄色方块。只看头部、对应腕部画面和网页读数，不使用终端、文件、其他策略或仿真真值。禁止点击重置按钮。若已在执行中，先判断当前状态再继续，不要从头重复。
+只在“就绪”时每次提交一条指令，等画面编号更新后再动。先 down，保持夹爪张开，先对准再下降。可点头图取像素，用 aim u v z 按自行估计的高度（毫米）查询位置。它只返回估算值，无需等换帧。move dx dy dz 单位毫米，+X 向前，+Y 向左，+Z 向上，单次不超过 150 毫米。靠近后用腕图小步修正，让两指分居圆柱两侧并降到能夹住侧面的位置。
+执行 close 后保持夹紧，下一条用 move 0 0 45 试提。观察圆柱是否跟手离桌。不要原地反复 close、wait、open。若没抓住，张开并根据偏差重新对准。若已抓住，保持闭合，抬高越过盒沿，移到圆孔正上方，对准后下降再 open。若已松开且机械臂安全退开、物体看似入盒，执行一次 wait 60 推进判定，核实新画面，不要循环等待。
+若自动换场，立即放弃上一场计划，按页面指定手臂重新观察。若显示“失败暂停”，立即停止操作并报告本场结果，等待人工重置，不要点击“重置本场”。不要主动执行 end。全部结束后停止，按实际结果分别报告是否抓起和入盒。</p></details>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const token=location.hash.slice(1)||history.state?.g2Key||''
+// Keep the private local session out of the address bar during screen recording.
+if(location.hash && /^[0-9a-f]{64}$/.test(token))history.replaceState({g2Key:token},'',location.pathname)
+const headers={'X-G2-Key':token,'Content-Type':'application/json'}
+let last=-1,current={},busy=false,accepting=false,finished=false,blocked=-1
+const labels={loading:'加载中',ready:'就绪',running:'执行中',switching:'换场中',done:'已完成',error:'异常',offline:'未连接',stopped:'已停止'}
+let timer,version=0,shownAt=0
+labels.resetting='重置中'
+labels.failed_wait='失败暂停'
+function enabled(v,failed=false){
+ accepting=v; $('go').disabled=!v
+ $('cmd').disabled=failed||current.phase==='offline'||current.phase==='resetting'
+ $('retry').disabled=!((v||failed)&&!busy&&current.can_retry===true&&current.mode==='desktop'&&location.port==='18763')
+ document.querySelectorAll('[data-c]').forEach(b=>b.disabled=!v); $('phase').dataset.ready=String(v)
+}
+setInterval(()=>{
+ if(location.protocol==='file:')return
+ $('waiting').textContent=current.phase==='failed_wait'?'仅保留最后一次观测，已停止接收动作':accepting&&shownAt?'本页等待指令 '+Math.floor((performance.now()-shownAt)/1000)+' 秒 · 物理暂停':'动作完成后更新三路画面'
+},500)
+function add(s,bad=false){$('response').textContent=s;$('response').classList.toggle('bad',bad)}
+function show(v){
+ if(v.phase==='resetting'||v.phase==='loading'||(v.run&&v.run!==current.run)){
+   if(current.run!==v.run||v.phase==='resetting'){last=-1;blocked=-1;shownAt=0;$('cmd').value=''}
+   $('views').dataset.stale='true'
+   if(!v.arm){
+     $('arm').textContent='等待场景';$('counter').textContent='';$('steps').textContent='—'
+     for(const id of ['xyz','gap','axis','angle','log','pixel'])$(id).textContent='—'
+   }
+ }
+ current=v
+ const can=v.phase==='ready'&&v.mode==='desktop'&&v.seq!==blocked&&!busy&&(v.images?.top_head||last===v.seq)
+ const failed=v.phase==='failed_wait'
+ enabled(!!can,failed)
+ $('phase').textContent=v.seq===blocked&&v.phase==='ready'?'已提交':labels[v.phase]||v.phase
+ $('mode').textContent=v.mode==='link_test'?'接口联调 · 不计分':v.relaxed?'Skydive 宽松 · 仅仿真':'桌面控制 · 仅仿真'
+ const limits=v.stage_limits
+ $('limits').hidden=!(v.relaxed&&Array.isArray(limits)&&limits.length===3&&limits.every(Number.isInteger))
+ if(!$('limits').hidden)$('limits').textContent='阶段上限（步）　接近 '+limits[0]+'　抓起 '+limits[1]+'　入盒 '+limits[2]
+ $('note').textContent=can?'物理已暂停，等待下一条指令':v.note||''
+ $('result').textContent=''
+ $('result').classList.toggle('bad',failed)
+ if(v.arm){
+ $('arm').textContent=(v.arm==='left'?'左手':'右手')+' · 场景 '+v.instance+(Number.isInteger(v.seed)?' · 种子 '+v.seed:'')
+ $('left').classList.toggle('active',v.arm==='left')
+ $('right').classList.toggle('active',v.arm==='right')
+ $('counter').textContent='第 '+v.ordinal+' / '+v.plan.length+' 场 · 画面 '+v.seq
+ $('steps').textContent=v.commands+' / '+v.steps+(Number.isInteger(v.actual_steps)?'（实走 '+v.actual_steps+'）':'')
+ $('xyz').textContent=v.pose.xyz_mm.map(x=>x.toFixed(1)).join('  ')
+ $('gap').textContent=v.gap_rad.toFixed(3)+' rad'
+ $('angle').textContent=v.pose.tilt_deg.toFixed(1)+'°'
+ $('axis').textContent='夹爪指向 ['+v.pose.axis_z.map(x=>x.toFixed(2)).join(', ')+']'
+ $('log').textContent='上一条　'+(v.last||'—')
+ }
+ if(v.images?.top_head){
+ $('views').dataset.stale='false'
+ if(last!==v.seq)shownAt=performance.now()
+ $('head').src=v.images.top_head;$('lh').src=v.images.hand_left;$('rh').src=v.images.hand_right
+ $('headsize').textContent=v.calibration.available?'像素标定可用':'仅 RGB'
+ $('pixel').textContent='点击头部画面查看像素位置。aim 需自行指定平面高度。'
+ if(last!==v.seq){$('cmd').value='';add('')}
+ last=v.seq
+ }
+ if(failed||v.phase==='done'){
+ $('result').textContent=v.mode==='link_test'?'接口联调完成，未作自主抓取评分':(v.results||[]).map(r=>(r.arm==='left'?'左':'右')+'手 '+r.instance+'　抓起 '+r.pickup+'　入盒 '+r.inside+'　完整任务 '+r.e2e+(r.ended_by_command?' （提前结束）':'')).join('　｜　')
+ if(failed){
+   $('note').textContent=v.note||'本场未完成，物理已暂停'
+   $('pixel').textContent='已保留最后一次观测，请人工点击右上角“重置本场”。'
+   $('cmd').value=''
+   if(!$('response').classList.contains('bad'))add('暂停中，请人工点击“重置本场”')
+ }else{
+   finished=true;$('note').textContent=$('result').textContent
+ }
+ }
+}
+async function poll(){
+ if(finished||busy)return
+ const stamp=version
+ try{
+ const r=await fetch('/state?since='+last,{headers,cache:'no-store',signal:AbortSignal.timeout(16000)})
+ const v=await r.json()
+ if(!r.ok||!v.ok)throw Error(v.error||'未连接')
+ if(stamp===version&&!busy)show(v)
+ }catch(e){if(stamp===version){current={...current,phase:'offline'};enabled(false);$('phase').textContent='等待 仿真主机';$('note').textContent='请检查 仿真主机 仿真或 SSH 连接'}}
+ if(stamp===version&&!finished)timer=setTimeout(poll,current.phase==='running'||current.phase==='switching'||(current.phase==='ready'&&current.seq===blocked)?90:450)
+}
+function suspend(){version++;clearTimeout(timer);busy=true;enabled(false)}
+$('retry').onclick=async()=>{
+ if(busy||$('retry').disabled||(!accepting&&current.phase!=='failed_wait'))return
+ const {run,instance,seq}=current
+ if(!confirm('重置场景 '+instance+'？本场进度会中断，之前的日志保留。将用相同种子重新加载本场和余下场景，约需几十秒。'))return
+ suspend()
+ try{
+  const res=await fetch('/reset',{method:'POST',headers,body:JSON.stringify({run,instance,seq}),signal:AbortSignal.timeout(12000)})
+  const data=await res.json()
+  if(!res.ok||!data.ok){add(data.error||'重置未提交',true);return}
+  show({phase:'resetting',note:'正在重新加载场景，请等待首帧'})
+  add('已请求重置，请勿重复点击')
+ }catch(e){add('尚未确认重置状态，请先核实最新画面。',true)}
+ finally{busy=false;timer=setTimeout(poll,150)}
+}
+async function send(cmd){
+ if(!accepting||busy||!cmd.trim())return
+ const id=current.seq
+ suspend()
+ try{
+ const res=await fetch('/cmd',{method:'POST',headers,body:JSON.stringify({seq:id,cmd:cmd.trim()}),signal:AbortSignal.timeout(16000)})
+ const data=await res.json()
+ if(!data.ok){add(data.error||'拒绝该动作',true);return}
+ if(data.xyz_mm){add('估算 XYZ　'+data.xyz_mm.map(x=>x.toFixed(1)).join('　')+' mm');$('cmd').value=''}
+ else{blocked=id;add('已提交 '+data.steps+' 步，等待新画面');$('phase').textContent='执行中';$('cmd').value=''}
+ }catch(e){blocked=id;add('通信中断，等待新画面。请勿重复执行。',true)}
+ finally{busy=false;$('cmd').focus({preventScroll:true});timer=setTimeout(poll,60)}
+}
+$('head').onclick=e=>{
+ if(!accepting)return
+ const img=$('head'),r=img.getBoundingClientRect(),w=img.naturalWidth,h=img.naturalHeight
+ if(!w||!h)return
+ const s=Math.min(r.width/w,r.height/h)
+ const x=Math.floor((e.clientX-r.left-(r.width-s*w)/2)/s),y=Math.floor((e.clientY-r.top-(r.height-s*h)/2)/s)
+ if(x<0||x>=w||y<0||y>=h)return
+ $('pixel').textContent='像素 u='+x+'　v='+y+'　原图 '+w+' × '+h+'　'+(current.calibration?.available?'输入 aim '+x+' '+y+' 高度毫米':'当前无可靠标定')
+}
+$('send').onsubmit=e=>{e.preventDefault();send($('cmd').value)}
+document.querySelectorAll('[data-c]').forEach(btn=>btn.onclick=()=>send(btn.dataset.c))
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('instructions').textContent);$('copy').textContent='已复制，请粘贴到 Skydive'}catch(e){document.querySelector('details').open=true}}
+enabled(false)
+if(location.protocol==='file:'){
+ const tag=document.createElement('script')
+ tag.src='./preview.js'
+ tag.onerror=()=>{
+   $('phase').textContent='缺少演示文件'
+   $('note').textContent='请先完整解压下载的 ZIP，确保 preview.js 和 index.html 在同一目录。'
+ }
+ document.head.appendChild(tag)
+}else{poll()}
+</script></body></html>

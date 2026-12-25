@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -eu
+cd -- "$(dirname -- "$0")"
+umask 077
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python_bin="${G2_SKY_PYTHON:-$PWD/.venv/bin/python}"
+if [[ ! -x "$python_bin" ]]; then
+  if [[ -n "${G2_SKY_PYTHON:-}" ]]; then
+    echo "Set G2_SKY_PYTHON to an executable Python path." >&2
+    exit 2
+  fi
+  python_bin="$(command -v python3)"
+fi
+case "${1:-}" in
+  link|status|view|stop) exec "$python_bin" -B -u access.py "$@" ;;
+  doctor) shift; exec "$python_bin" -B -u doctor.py "$@" ;;
+  run) exec "$python_bin" -B -u bridge.py "$@" ;;
+  *) echo "Usage: ./g2sky {doctor|run|view|status|stop|link}. See ./g2sky run --help." ;;
+esac
