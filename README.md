@@ -10,6 +10,8 @@
 | 操作仿真里的机器人 | 在 Linux 主机启动 `g2sky`，再打开网页 | GenieSim、对应资产、Docker、NVIDIA GPU |
 | 在另一台电脑上操作仿真 | 主机运行仿真，操作端启动 `watch.py --ssh` | 操作端有 Python 和 OpenSSH，能登录仿真主机 |
 
+> **使用许可**　允许非商业下载、学习和运行。商用或再发布需另行取得书面许可。请分享本仓库链接，详见 [使用许可](./LICENSE)。
+
 ## 一分钟上手
 
 1. 下载上方 ZIP，**完整解压**。双击解压目录的 `index.html`，确认顶部显示「离线练习」。
@@ -153,4 +155,4 @@ node --test tests/preview.test.js
 .venv/bin/python tests/check_kinematics.py
 ```
 
-本仓库提供交互桥接代码和示意练习，供下载、学习、运行。GenieSim、Isaac Sim、场景资产和桌面助手请分别从各自提供方获取，适用各自的使用条款。
+本项目按[有限使用许可](./LICENSE)公开，未授权商用或再发布。GenieSim、Isaac Sim、场景资产和桌面助手请分别从各自提供方获取，适用各自的使用条款。
